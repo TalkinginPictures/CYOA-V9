@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Adventure Builder</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: linear-gradient(to bottom right, #80d0c7, #13547a);
+      color: white;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .choice {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .choice:hover {
+      transform: scale(1.05);
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .choice img {
+      max-width: 100%;
+      border-radius: 8px;
+    }
+    #summary img {
+      max-width: 80px;
+      border-radius: 8px;
+    }
+    button {
+      background: #ffffff;
+      color: #13547a;
+      font-weight: bold;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <h1>Loading...</h1>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const { jsPDF } = window.jspdf;
+
+    const questions = [
+      { q: "What will you wear on your adventure?", a: ["Knight Armour","Pirate Outfit","Wizard Robe","Ninja Suit","Space Suit","Explorer Gear","Royal Clothes","Superhero Costume","Pajamas"] },
+      { q: "What will be your trusty companion?", a: ["Dog","Cat","Dragon","Owl","Monkey","Horse","Robot","Unicorn","Snail"] },
+      { q: "What weapon or tool will you take?", a: ["Magic Wand","Sword","Bow & Arrow","Shield","Laser Blaster","Slingshot","Net","Spell Book","Frying Pan"] },
+      { q: "Who will be your main enemy?", a: ["Evil Wizard","Sneaky Thief","Dragon","Troll","Alien","Pirate","Mad Scientist","Ghost","Evil Twin"] },
+      { q: "Where will your adventure take place?", a: ["Haunted Castle","Space","Forest","Desert","Underwater City","Volcano","Snowy Mountain","Secret Lab","Candy Land"] },
+      { q: "What is the great challenge you must overcome?", a: ["Solve a Riddle","Cross a River","Escape a Trap","Defeat a Monster","Sneak Past Guards","Build a Raft","Win a Dance Battle","Cook a Feast","Race to the Finish"] },
+      { q: "What is your reward at the end of the adventure?", a: ["Treasure Chest","Golden Crown","Legendary Sword","Magic Potion","A Wish Granted","A Party","A Flying Pet","Your Own Castle","Eternal Glory"] }
+    ];
+
+    let currentQuestion = 0;
+    let studentName = "";
+    let answers = [];
+
+    function speak(text) {
+      const speech = new SpeechSynthesisUtterance(text);
+      speech.lang = "en-GB";
+      window.speechSynthesis.speak(speech);
+    }
+
+    function renderNameScreen() {
+      document.getElementById("app").innerHTML = `
+        <h1>Welcome to Your Adventure!</h1>
+        <p>What is your name?</p>
+        <input type="text" id="nameInput" placeholder="Type your name" style="padding:10px;border-radius:8px;">
+        <br><br>
+        <button onclick="startAdventure()">Start</button>
+      `;
+    }
+
+    function startAdventure() {
+      const input = document.getElementById("nameInput");
+      if (input.value.trim() === "") return alert("Please enter a name!");
+      studentName = input.value.trim();
+      speak(\`Hello \${studentName}, let's begin your adventure!\`);
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = questions[currentQuestion];
+      let html = \`<h2>\${q.q}</h2><div class="choices">\`;
+      q.a.forEach((choice, index) => {
+        html += \`
+          <div class="choice" onclick="selectAnswer('\${choice}')">
+            <img src="https://via.placeholder.com/100?text=\${encodeURIComponent(choice)}" alt="\${choice}">
+            <p>\${choice}</p>
+          </div>\`;
+      });
+      html += "</div>";
+      document.getElementById("app").innerHTML = html;
+      speak(q.q);
+    }
+
+    function selectAnswer(choice) {
+      answers.push({ question: questions[currentQuestion].q, answer: choice });
+      speak(\`Great choice, \${studentName}! You chose \${choice}.\`);
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        setTimeout(showQuestion, 1500);
+      } else {
+        setTimeout(showSummary, 1500);
+      }
+    }
+
+    function showSummary() {
+      let html = \`<h2>Well done \${studentName}! Here is your adventure:</h2>\`;
+      answers.forEach(item => {
+        html += \`
+          <div style="display:flex;align-items:center;margin:5px 0;">
+            <img src="https://via.placeholder.com/80?text=\${encodeURIComponent(item.answer)}" alt="\${item.answer}">
+            <span style="margin-left:10px;">\${item.question}: <b>\${item.answer}</b></span>
+          </div>\`;
+      });
+      html += `<br><button onclick="downloadPDF()">Download as PDF</button>
+               <button onclick="restart()">Create Another Story</button>`;
+      document.getElementById("app").innerHTML = html;
+      speak(\`Amazing job \${studentName}, your adventure is complete!\`);
+    }
+
+    function downloadPDF() {
+      const pdf = new jsPDF({ orientation: "landscape" });
+      pdf.setFontSize(12);
+      pdf.text(\`Adventure Story for \${studentName}\`, 10, 10);
+      let y = 20;
+      answers.forEach(item => {
+        pdf.text(\`\${item.question}: \${item.answer}\`, 10, y);
+        y += 10;
+      });
+      pdf.save(\`\${studentName}-adventure.pdf\`);
+    }
+
+    function restart() {
+      currentQuestion = 0;
+      answers = [];
+      renderNameScreen();
+    }
+
+    renderNameScreen();
+  </script>
+</body>
+</html>
